@@ -127,6 +127,11 @@ def main():
                     help="drop the first N events of every session before taking prefixes "
                          "(the login/registration preamble). Early curves can otherwise "
                          "reflect how each harness STARTS rather than how it browses.")
+    ap.add_argument("--group-col", default=None,
+                    help="also report out-of-fold ACCURACY per value of this label-file "
+                         "column (e.g. instruction_condition) at every k, plus each group's "
+                         "median session length. Tests whether a weak group is weak because "
+                         "its sessions end before enough events exist, or for another reason.")
     ap.add_argument("--ks", default="5,8,12,20,30,45,60,90,130,200")
     ap.add_argument("--frac", type=float, default=0.95,
                     help="events-to-target = smallest k with BA >= frac * full-session BA")
@@ -168,6 +173,13 @@ def main():
 
     uids = list(lab["session_uid"])
     y = lab[a.label].to_numpy()
+    if a.group_col:
+        if a.group_col not in lab.columns:
+            sys.exit(f"{a.labels}: no '{a.group_col}' column for --group-col")
+        groups = lab[a.group_col].astype(str).to_numpy()
+    else:
+        groups = None
+    group_rows = []
     n_ev = np.array([len(streams[u]) for u in uids])
     k_cls = len(np.unique(y))
     n_splits = int(min(5, counts[counts >= a.min_class].min()))
@@ -198,6 +210,12 @@ def main():
         lo, hi = strat_boot(y, pred, rng, a.boots, a.alpha)
         rec = {l: float((pred[y == l] == l).mean()) for l in np.unique(y)}
         kk = "full" if k is None else k
+        if groups is not None:
+            for gname in np.unique(groups):
+                m = groups == gname
+                group_rows.append(dict(k=kk, group=gname, n=int(m.sum()),
+                                       median_events=int(np.median(n_ev[m])),
+                                       acc=float((pred[m] == y[m]).mean())))
         done = float((n_ev <= (10 ** 9 if k is None else k)).mean())
         results.append(dict(k=kk, n=len(y), done_frac=round(done, 3),
                             ba=round(ba, 4), lo=round(lo, 4), hi=round(hi, 4),
@@ -219,6 +237,21 @@ def main():
         print("events-to-target: not reached within the listed prefixes")
     print("(Not an SPRT: no sequential FPR guarantee. See module docstring.)")
     print(f"wrote {a.out}.csv")
+
+    if group_rows:
+        gdf = pd.DataFrame(group_rows)
+        gdf.to_csv(f"{a.out}_groups.csv", index=False)
+        order = [str(k) for k in ks] + ["full"]
+        gdf["k"] = gdf["k"].astype(str)
+        wide = gdf.pivot(index="group", columns="k", values="acc")[order]
+        meta = gdf[gdf["k"] == "full"].set_index("group")[["n", "median_events"]]
+        print(f"\naccuracy by {a.group_col} (out-of-fold; fraction of that group correct)")
+        print(pd.concat([meta, wide.round(3)], axis=1).to_string())
+        print("A group is only comparable across rows if n is similar; small n means "
+              "a wide interval you cannot see here. If a weak group has a SHORT "
+              "median_events and improves with k, session length explains it; if it "
+              "stays weak at large k the cause is something else.")
+        print(f"wrote {a.out}_groups.csv")
 
     if a.plot:
         try:
