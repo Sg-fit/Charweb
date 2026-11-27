@@ -1,31 +1,37 @@
-"""Control: is the "task-diversity gain" task diversity, or just more training data?
+"""Control: what does the "task-diversity gain" in RESULTS.md actually measure?
 
-RESULTS.md 3.1 reports that a classifier trained on ONE task identifies the model
-poorly (single-task mean 0.576) while one trained on all tasks does well
-(in-distribution 0.907), a +0.261 "task-diversity gain". But the two differ in
-training-set size by ~7x: the model axis has only 10-15 sessions per task, so a
-single-task classifier trains on roughly 10 sessions and the pooled one on ~70. A
-subtle distinction needs more data regardless of where the data comes from, so the
-contrast cannot separate "needs diverse data" from "needs more data".
+research/m3_loto.py reports, per held-out task T:
 
-This holds the training-set SIZE fixed and varies only where the sessions come from.
-For each task T, folds of T are held out as the test set, and a model is trained on
-the same number m of sessions (same class counts) drawn from:
+    single-task   train on ONE other task, test on T          (~10-15 sessions)
+    LOTO          train on ALL other tasks, test on T         (~70+ sessions)
 
-  A  within-task   the remaining sessions of T itself          (the "single-task" condition)
-  B  other tasks   m sessions spread over the OTHER tasks        (cross-task transfer, matched n)
-  C  all tasks     m sessions spread over all tasks except the test fold (matched n)
-  D  everything    every session outside the test fold           (the pooled condition, full n)
+and calls LOTO - single-task (+0.261 on the model axis) "the gain from task
+diversity". But the two differ in training-set SIZE as well as in diversity (~6x), so
+the contrast cannot say which one is responsible. This script holds the size fixed and
+varies only where the sessions come from. For each task T, folds of T are the test
+set, and m = the number of sessions a within-task training fold would have. Training
+sets (class counts matched to the within-task fold, so class balance cannot
+masquerade as an effect):
 
-Reading it:
-  B (or C) >> A at matched n  -> task DIVERSITY helps beyond data volume.
-  A ~ B ~ C, all << D         -> the gain is data VOLUME; "task diversity" is not
-                                 supported by this design.
-  A >> B                      -> within-task data is worth more than cross-task data
-                                 (the model signature is task-specific).
+  E  single other task   m sessions from ONE other task            <- m3_loto's "single-task", size-matched
+  B  other tasks, mixed  m sessions spread over ALL other tasks     <- diversity added, size unchanged
+  F  LOTO                every session from the other tasks         <- m3_loto's LOTO (size NOT matched)
 
-Matched draws use the same per-class counts as condition A so class balance cannot
-masquerade as an effect. Predict-mode, out-of-fold on the test folds only.
+  A  within-task         the remaining sessions of T itself         (task-matched reference)
+  C  all tasks, mixed    m sessions over all tasks incl. T          (size-matched, T diluted)
+  D  everything          every session outside the test fold        (pooled CV; T is in training)
+
+The reported gain then splits into two parts:
+
+  F - E   =  the reported "task-diversity gain"                    (size NOT matched)
+  B - E   =  DIVERSITY effect at matched size (one task -> many tasks, same n)
+  F - B   =  VOLUME effect (same tasks, more sessions)
+
+and A (and D, which contains T) show how much task-MATCHED training data is worth.
+
+Predict-mode, out-of-fold on the test folds only. Per-task n is 10-28, so judge the
+means and the draw-to-draw spread (E_sd, B_sd), not single rows; the spread is NOT a
+confidence interval.
 
     ./venv/bin/python research/task_diversity_control.py modelaxis_v5.csv --label model
     ./venv/bin/python research/task_diversity_control.py harness_M2.csv --label harness
@@ -45,22 +51,31 @@ from bootstrap_ci import features  # noqa: E402  (shared length-free feature set
 
 
 def draw_matched(pool_idx, y, counts, rng):
-    """Sample, without replacement, `counts[class]` sessions of each class from pool_idx."""
+    """Sample, without replacement, up to counts[class] sessions of each class."""
     take = []
     for cls, c in counts.items():
         cand = pool_idx[y[pool_idx] == cls]
-        if len(cand) == 0:
-            continue
-        take.append(rng.choice(cand, size=min(c, len(cand)), replace=False))
+        if len(cand):
+            take.append(rng.choice(cand, size=min(c, len(cand)), replace=False))
     return np.concatenate(take) if take else np.array([], dtype=int)
 
 
 def fit_predict(X, y, tr, te, seed, trees):
-    if len(set(y[tr])) < 2:
+    if len(tr) == 0 or len(set(y[tr])) < 2:
         return None
     clf = RandomForestClassifier(n_estimators=trees, random_state=seed, n_jobs=-1)
     clf.fit(X[tr], y[tr])
     return clf.predict(X[te])
+
+
+def nanmean_safe(v):
+    v = [x for x in v if x == x]            # drop NaN
+    return float(np.mean(v)) if v else float('nan')
+
+
+def nanstd_safe(v):
+    v = [x for x in v if x == x]
+    return float(np.std(v)) if v else float('nan')
 
 
 def main():
@@ -73,7 +88,7 @@ def main():
                     help="COL=VAL, keep only matching rows (repeatable)")
     ap.add_argument("--classes", default=None, help="comma list of label values to keep")
     ap.add_argument("--out", default=None, help="output CSV (default: <csv stem>_diversity_control.csv)")
-    ap.add_argument("--reps", type=int, default=20, help="random draws per fold for B and C")
+    ap.add_argument("--reps", type=int, default=20, help="random draws per fold for E, B, C")
     ap.add_argument("--trees", type=int, default=100)
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
@@ -94,82 +109,106 @@ def main():
         sys.exit("need >= 2 classes")
     rng = np.random.default_rng(a.seed)
     chance = 1 / len(classes)
+    all_tasks = sorted(set(task))
 
     print(f"{a.csv}  n={len(y)} classes={len(classes)} chance={chance:.3f} "
-          f"features={len(feats)} tasks={len(set(task))}")
-    print(f"sessions per task: { {t: int((task == t).sum()) for t in sorted(set(task))} }\n")
+          f"features={len(feats)} tasks={len(all_tasks)}")
+    print(f"sessions per task: { {t: int((task == t).sum()) for t in all_tasks} }\n")
 
     rows = []
-    for t in sorted(set(task)):
+    for t in all_tasks:
         idx_t = np.flatnonzero(task == t)
         yt = y[idx_t]
         if len(set(yt)) < 2:
             print(f"  {t}: skipped (only one class present in this task, n={len(idx_t)})")
             continue
-        mc = pd.Series(yt).value_counts().min()
-        n_splits = int(min(5, mc))
+        n_splits = int(min(5, pd.Series(yt).value_counts().min()))
         if n_splits < 2:
             print(f"  {t}: skipped (a class has < 2 sessions)")
             continue
         skf = StratifiedKFold(n_splits, shuffle=True, random_state=a.seed)
-        preds = {c: np.full(len(idx_t), -1, dtype=object) for c in "ABCD"}
-        # B and C average over reps: keep per-rep predictions
-        rep_preds = {c: [np.full(len(idx_t), None, dtype=object) for _ in range(a.reps)] for c in "BC"}
 
-        other = np.flatnonzero(task != t)
+        n_t = len(idx_t)
+        pred_A = np.empty(n_t, dtype=object)
+        pred_F = np.empty(n_t, dtype=object)
+        pred_D = np.empty(n_t, dtype=object)
+        rep_pred = {c: [np.empty(n_t, dtype=object) for _ in range(a.reps)] for c in "EBC"}
+        e_sizes, m_sizes = [], []
+
+        other_idx = np.flatnonzero(task != t)
+        # donor tasks for E must themselves contain both classes, or a single-task
+        # training set cannot be fit at all
+        other_tasks = [u for u in all_tasks
+                       if u != t and len(set(y[task == u])) >= 2]
+        if not other_tasks:
+            print(f"  {t}: skipped (no other task has both classes)")
+            continue
+        task_idx = {u: np.flatnonzero(task == u) for u in other_tasks}
+
         for tr_rel, te_rel in skf.split(idx_t, yt):
             te = idx_t[te_rel]
             tr_a = idx_t[tr_rel]
             counts = pd.Series(y[tr_a]).value_counts().to_dict()
-            m = len(tr_a)
+            m_sizes.append(len(tr_a))
+            not_test = np.setdiff1d(np.arange(len(y)), te)
 
-            p = fit_predict(X, y, tr_a, te, a.seed, a.trees)
-            if p is not None:
-                preds["A"][te_rel] = p
+            for tr, store in ((tr_a, pred_A), (other_idx, pred_F), (not_test, pred_D)):
+                p = fit_predict(X, y, tr, te, a.seed, a.trees)
+                store[te_rel] = p if p is not None else None
 
-            allow_c = np.setdiff1d(np.arange(len(y)), te)
             for r in range(a.reps):
-                trb = draw_matched(other, y, counts, rng)
-                pb = fit_predict(X, y, trb, te, a.seed + r, a.trees)
-                if pb is not None:
-                    rep_preds["B"][r][te_rel] = pb
-                trc = draw_matched(allow_c, y, counts, rng)
-                pc = fit_predict(X, y, trc, te, a.seed + r, a.trees)
-                if pc is not None:
-                    rep_preds["C"][r][te_rel] = pc
+                u = other_tasks[rng.integers(len(other_tasks))]
+                tre = draw_matched(task_idx[u], y, counts, rng)
+                e_sizes.append(len(tre))
+                p = fit_predict(X, y, tre, te, a.seed + r, a.trees)
+                rep_pred["E"][r][te_rel] = p if p is not None else None
 
-            trd = np.setdiff1d(np.arange(len(y)), te)
-            pd_ = fit_predict(X, y, trd, te, a.seed, a.trees)
-            if pd_ is not None:
-                preds["D"][te_rel] = pd_
+                trb = draw_matched(other_idx, y, counts, rng)
+                p = fit_predict(X, y, trb, te, a.seed + r, a.trees)
+                rep_pred["B"][r][te_rel] = p if p is not None else None
+
+                trc = draw_matched(not_test, y, counts, rng)
+                p = fit_predict(X, y, trc, te, a.seed + r, a.trees)
+                rep_pred["C"][r][te_rel] = p if p is not None else None
 
         def ba(pr):
-            ok = np.array([v is not None and v != -1 for v in pr])
-            return balanced_accuracy_score(yt[ok], pr[ok].astype(str)) if ok.sum() == len(pr) else np.nan
+            if any(v is None for v in pr):
+                return np.nan
+            return balanced_accuracy_score(yt, np.array(pr, dtype=str))
 
-        a_ba, d_ba = ba(preds["A"]), ba(preds["D"])
-        b_list = [ba(p) for p in rep_preds["B"]]
-        c_list = [ba(p) for p in rep_preds["C"]]
-        rows.append(dict(task=t, n=len(idx_t), m_train=int(np.mean([len(tr) for tr, _ in skf.split(idx_t, yt)])),
-                         A_within=a_ba, B_other=np.nanmean(b_list), B_sd=np.nanstd(b_list),
-                         C_all=np.nanmean(c_list), C_sd=np.nanstd(c_list), D_full=d_ba))
+        e = [ba(p) for p in rep_pred["E"]]
+        b = [ba(p) for p in rep_pred["B"]]
+        c = [ba(p) for p in rep_pred["C"]]
+        rows.append(dict(task=t, n=n_t, m_train=round(float(np.mean(m_sizes)), 1),
+                         E_size=round(float(np.mean(e_sizes)), 1),
+                         A_within=ba(pred_A), E_single=nanmean_safe(e), E_sd=nanstd_safe(e),
+                         B_mixed=nanmean_safe(b), B_sd=nanstd_safe(b),
+                         C_all=nanmean_safe(c), F_loto=ba(pred_F), D_full=ba(pred_D)))
 
     res = pd.DataFrame(rows)
     show = res.copy()
-    for c in ["A_within", "B_other", "B_sd", "C_all", "C_sd", "D_full"]:
-        show[c] = show[c].round(3)
+    for col in ["A_within", "E_single", "E_sd", "B_mixed", "B_sd", "C_all", "F_loto", "D_full"]:
+        show[col] = show[col].round(3)
     print(show.to_string(index=False))
-    mean = res[["A_within", "B_other", "C_all", "D_full"]].mean()
-    print("\nmean across tasks (matched training size for A, B, C; D uses all other sessions):")
-    for k, v in mean.items():
-        print(f"  {k:<10} {v:.3f}")
-    print(f"  chance     {chance:.3f}")
-    print(f"\n  D - A (the reported 'task-diversity gain', size NOT matched) = {mean['D_full'] - mean['A_within']:+.3f}")
-    print(f"  B - A (diversity effect at MATCHED size)                      = {mean['B_other'] - mean['A_within']:+.3f}")
-    print(f"  C - A (diversity effect at MATCHED size, all tasks)           = {mean['C_all'] - mean['A_within']:+.3f}")
-    print(f"  D - C (pure data-volume effect)                               = {mean['D_full'] - mean['C_all']:+.3f}")
-    print("\nPer-task n is small, so single rows are noisy; judge the means, and report the "
-          "spread (B_sd, C_sd is draw-to-draw variation, not a confidence interval).")
+
+    if res.empty:
+        sys.exit("no task had both classes and a usable donor task")
+    m = res[["A_within", "E_single", "B_mixed", "C_all", "F_loto", "D_full"]].mean(skipna=True)
+    print("\nmean across tasks:")
+    print(f"  A  within-task (task-matched, size m)            {m['A_within']:.3f}")
+    print(f"  E  one other task, size m   [m3_loto 'single']   {m['E_single']:.3f}")
+    print(f"  B  all other tasks, size m                       {m['B_mixed']:.3f}")
+    print(f"  F  all other tasks, full    [m3_loto 'LOTO']     {m['F_loto']:.3f}")
+    print(f"  C  all tasks incl. T, size m                     {m['C_all']:.3f}")
+    print(f"  D  everything incl. T, full [pooled CV]          {m['D_full']:.3f}")
+    print(f"  chance                                           {chance:.3f}\n")
+    print(f"  F - E  reported 'task-diversity gain' (size NOT matched)   {m['F_loto'] - m['E_single']:+.3f}")
+    print(f"    B - E  diversity effect at matched size                  {m['B_mixed'] - m['E_single']:+.3f}")
+    print(f"    F - B  volume effect (same tasks, more sessions)         {m['F_loto'] - m['B_mixed']:+.3f}")
+    print(f"  A - B  value of task-MATCHED vs task-diverse data (size m) {m['A_within'] - m['B_mixed']:+.3f}")
+    print(f"  D - A  pooled (T in training) minus within-task            {m['D_full'] - m['A_within']:+.3f}")
+    print("\nThe split of F - E into B - E and F - B is exact by construction. Per-task n is "
+          "small: report the means with their draw-to-draw spread, not as confidence intervals.")
     out = a.out or (Path(a.csv).stem + "_diversity_control.csv")
     res.to_csv(out, index=False)
     print(f"wrote {out}")
