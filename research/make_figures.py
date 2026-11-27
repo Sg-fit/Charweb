@@ -113,8 +113,12 @@ def fig3():
     ax.set_xlim(-0.25, 3.1)
     ax.set_ylim(0.4, 1.08)
     ax.set_ylabel("Balanced accuracy")
-    ax.set_title("Task diversity helps in proportion to how subtle the distinction is",
-                 loc="left", fontsize=13, fontweight="bold")
+    ax.set_title("Model attribution depends far more on its training tasks than harness does",
+                 loc="left", fontsize=12.5, fontweight="bold")
+    fig.text(0.01, -0.07,
+             "The gain from one task to all other tasks mixes task diversity with data volume "
+             "(matched-size control: roughly half each). Task-matched data is worth most.",
+             fontsize=8.5, color=MUTED)
     save(fig, "fig3_loto_contrast")
 
 

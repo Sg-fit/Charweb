@@ -60,10 +60,14 @@ def draw_matched(pool_idx, y, counts, rng):
     return np.concatenate(take) if take else np.array([], dtype=int)
 
 
+CLASS_WEIGHT = None   # set from --m3-config
+
+
 def fit_predict(X, y, tr, te, seed, trees):
     if len(tr) == 0 or len(set(y[tr])) < 2:
         return None
-    clf = RandomForestClassifier(n_estimators=trees, random_state=seed, n_jobs=-1)
+    clf = RandomForestClassifier(n_estimators=trees, random_state=seed, n_jobs=-1,
+                                 class_weight=CLASS_WEIGHT)
     clf.fit(X[tr], y[tr])
     return clf.predict(X[te])
 
@@ -91,7 +95,15 @@ def main():
     ap.add_argument("--reps", type=int, default=20, help="random draws per fold for E, B, C")
     ap.add_argument("--trees", type=int, default=100)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--m3-config", action="store_true",
+                    help="use m3_model_axis.py's classifier exactly (500 trees, "
+                         "class_weight=balanced) so F reproduces the reported LOTO. "
+                         "Overrides --trees. The default (100 trees, unweighted) moved the "
+                         "model-axis LOTO from 0.837 to 0.777.")
     a = ap.parse_args()
+    global CLASS_WEIGHT
+    if a.m3_config:
+        a.trees, CLASS_WEIGHT = 500, "balanced"
 
     df = pd.read_csv(a.csv)
     for f in a.filter:
