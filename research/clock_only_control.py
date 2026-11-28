@@ -92,6 +92,10 @@ def main():
     ap.add_argument("--boots", type=int, default=1000)
     ap.add_argument("--alpha", type=float, default=0.05)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--perms", type=int, default=0,
+                    help="label-shuffle permutation test for the clock-only score (e.g. 200)")
+    ap.add_argument("--time-blocks", type=int, default=0,
+                    help="also run leave-one-time-block-out CV with K contiguous blocks")
     a = ap.parse_args()
 
     df = pd.read_csv(a.csv)
@@ -141,18 +145,83 @@ def main():
 
     pos = results["POSITIVE CONTROL: blocked clock"][0]
     clk = results["clock (first_seen)"]
+
+    if a.perms:
+        # A permutation p for the clock-only score: the bootstrap CI above resamples one
+        # set of predictions; this asks how often a label shuffle does as well.
+        null = []
+        for i in range(a.perms):
+            yp = rng.permutation(y)
+            null.append(oof_ba(t.reshape(-1, 1), yp, a.seed + 1000 + i, a.trees, 1)[0])
+        null = np.array(null)
+        p = (1 + int((null >= clk[0]).sum())) / (a.perms + 1)
+        print(f"\n  clock-only permutation test: observed {clk[0]:.3f}, null mean "
+              f"{null.mean():.3f} +/- {null.std():.3f}, p = {p:.4f} "
+              f"(floor {1 / (a.perms + 1):.4f})")
+
     print()
     if pos < chance + 0.15:
         print("WARNING: the positive control scored near chance, so this test has little "
               "power; a low clock-only score below does NOT show time is uninformative.")
     if clk[1] > chance:
         print(f"CONFOUND SIGNAL: the clock-only lower bound ({clk[1]:.3f}) is above chance "
-              f"({chance:.3f}). Time carries information about the label here; behavioural "
-              f"scores on this data cannot be separated from collection order.")
+              f"({chance:.3f}). Time carries information about the label here. That alone "
+              f"does not mean the behavioural score is a time artifact -- run with "
+              f"--time-blocks to test whether it survives on unseen time windows.")
     else:
         print(f"clock-only is consistent with chance (CI [{clk[1]:.3f}, {clk[2]:.3f}] "
               f"includes {chance:.3f}); the positive control ({pos:.3f}) shows the test "
               f"could have detected a schedule confound.")
+
+    if a.time_blocks:
+        time_block_test(df, y, t, feats, a, chance,
+                        results["behaviour (length-free)"][0])
+
+
+def time_block_test(df, y, t, feats, a, chance, random_cv_ba):
+    """Leave-one-time-block-out: train on every other contiguous slice of collection
+    time, predict the held-out slice. If the behavioural score were reading WHEN a session
+    ran, it would collapse on a time window the classifier never saw."""
+    K = a.time_blocks
+    order = np.argsort(t, kind="stable")
+    block = np.empty(len(t), dtype=int)
+    block[order] = (np.arange(len(t)) * K) // len(t)        # equal-count, contiguous
+    hours = (t - t.min()) / 3600
+
+    print(f"\n=== leave-one-time-block-out ({K} contiguous blocks of collection time) ===")
+    tab = pd.crosstab(pd.Series(block, name="block"), pd.Series(y, name="class"))
+    span = pd.Series(hours).groupby(block).agg(["min", "max"]).round(1)
+    tab.insert(0, "hours", span["min"].astype(str) + "-" + span["max"].astype(str))
+    print(tab.to_string())
+    print("  (an uneven class mix across blocks is what lets the clock predict the label --\n"
+          "   e.g. certification dropping one model's sessions during a provider outage)")
+
+    timing_free = [f for f in feats if not f.startswith("timing_")]
+    variants = {"behaviour (all)": feats, "behaviour minus timing": timing_free}
+    print(f"\n  {'feature set':<26}{'random-fold':>13}{'time-block-out':>16}   per-block accuracy")
+    for name, cols in variants.items():
+        X = df[cols].fillna(0).to_numpy(float)
+        pred = np.empty(len(y), dtype=object)
+        for b in range(K):
+            te = block == b
+            tr = ~te
+            if len(set(y[tr])) < len(set(y)):
+                print(f"  [block {b}: training lacks a class -- skipped]")
+                continue
+            clf = RandomForestClassifier(n_estimators=a.trees, random_state=a.seed, n_jobs=-1)
+            pred[te] = clf.fit(X[tr], y[tr]).predict(X[te])
+        ok = np.array([p is not None for p in pred])
+        lobo = balanced_accuracy_score(y[ok], pred[ok].astype(str))
+        ref = random_cv_ba if name.startswith("behaviour (all") else \
+            oof_ba(X, y, a.seed, a.trees, a.reps)[0]
+        per = " ".join(f"{(pred[(block == b) & ok] == y[(block == b) & ok]).mean():.2f}"
+                       for b in range(K) if ((block == b) & ok).any())
+        print(f"  {name:<26}{ref:>13.3f}{lobo:>16.3f}   {per}")
+    print(f"  chance {chance:.3f}")
+    print("\n  Reading: if time-block-out stays close to random-fold, the behavioural result does\n"
+          "  not depend on knowing the collection window. A large drop means part of it did.\n"
+          "  If 'minus timing' holds up better than 'all', provider-latency drift over time is\n"
+          "  the likely channel.")
 
 
 if __name__ == "__main__":
