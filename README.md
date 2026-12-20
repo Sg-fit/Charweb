@@ -7,7 +7,7 @@ title: Charweb Research
 
 A controlled social-web testbed and detection pipeline for distinguishing human users from AI browsing agents — including scripted bots, LLM-driven agents, and custom-built autonomous agents — using passively collected interaction motor features (mouse, keystroke, click, scroll timing).
 
-**Live testbed:** [charweb.net](https://charweb.net) · **Repo:** [github.com/Sg-fit/Charweb](https://github.com/Sg-fit/Charweb)
+**Live testbed:** [social.charweb.net](https://social.charweb.net) · **Repo:** [github.com/Sg-fit/Charweb](https://github.com/Sg-fit/Charweb)
 *Testbed is live on a local server — caution: may occasionally be unavailable due to server errors; repo may not fully reflect the latest local state.*
 
 ---

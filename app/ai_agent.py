@@ -9,7 +9,7 @@ try:
 except ImportError:
     from app.run_labels import build_run_headers
 
-BASE_URL = "https://charweb.net"
+BASE_URL = "https://social.charweb.net"
 PASSWORD = "TestPass123!"
 TRIALS_PER_LEVEL = 3
 MANIFEST_PATH = "ai_trials_manifest.csv"

@@ -109,7 +109,7 @@ def main():
     ap = argparse.ArgumentParser(description="Interleaved collection driver")
     ap.add_argument("--rounds", type=int, default=5,
                     help="sessions per harness (one per harness per round)")
-    ap.add_argument("--url", default="https://charweb.net")
+    ap.add_argument("--url", default="https://social.charweb.net")
     ap.add_argument("--run-id", default=None,
                     help="defaults to interleaved_<UTC timestamp>")
     ap.add_argument("--instruction", default="free_explore",

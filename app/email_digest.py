@@ -20,7 +20,7 @@ def send_daily_digest():
             body = f"Hi {user.username},\n\nYou have {len(notifs)} unread notification(s):\n\n"
             for n in notifs[:10]:
                 body += f"• {n.message}\n"
-            body += "\nVisit https://charweb.net to check them out.\n"
+            body += "\nVisit https://social.charweb.net to check them out.\n"
             try:
                 msg = Message(
                     subject="Your Charweb Daily Update",
