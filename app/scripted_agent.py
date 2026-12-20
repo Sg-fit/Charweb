@@ -41,6 +41,9 @@ PASSWORD = "ScriptedPass123!"
 
 # --- behavioural profiles: each is the harness's low-level policy ------------
 PROFILES = {
+    # the exact parameters are from the scripted agent geenrated by ai agnet's interpretation of 
+    # the original grok/ai_agent/advanced_agent harnesses, but the task coverage is identical across all three profiles.
+    # most number are choosen by hand no base data collection
     "plain":     dict(cdelay=(12, 18), pause=(0.08, 0.25), typo=0.0,
                       mouse="direct", dwell=(0.3, 0.8), scrolls=(2, 3), think=0.0),
     "noisy":     dict(cdelay=(25, 120), pause=(0.2, 1.2), typo=0.08,
@@ -56,26 +59,35 @@ def pause(p):
 
 def think(p):
     if p["think"] > 0:
+        # the Gaussian distribution is not ideal for modeling human think time, but it is a simple and convenient choice.
+        # the human response is known to be right skewed 
         time.sleep(abs(random.gauss(p["think"], p["think"])))
 
 
 def move_mouse(page, x, y, p):
+    #becuase direct mouse movement is not moving the mouse but rather directly select it as a element on the webpage
     if p["mouse"] == "direct":
         return
+
     if p["mouse"] == "stepped":
         page.mouse.move(x, y, steps=random.randint(5, 10))
     else:  # curved: a few short segments with slight jitter
         try:
+            #current position
             start = page.evaluate("() => [window.__mx||100, window.__my||100]")
         except Exception:
             start = [100, 100]
         sx, sy = start
+        # form kinda a cruve
         segs = random.randint(3, 5)
         for i in range(1, segs + 1):
-            t = i / segs
+            t = i / segs # evennly spaced segments
+            # find a poin on the curve, then use sin function to make it curve
             mx = sx + (x - sx) * t + random.uniform(-15, 15) * math.sin(t * math.pi)
             my = sy + (y - sy) * t + random.uniform(-15, 15) * math.sin(t * math.pi)
+            # a few steps 
             page.mouse.move(mx, my, steps=random.randint(3, 8))
+        # correction
         page.evaluate(f"() => {{ window.__mx={x}; window.__my={y}; }}")
 
 
