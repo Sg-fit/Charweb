@@ -38,7 +38,7 @@ PIDFILE=/run/charweb-tlscap.pid
 #          headers), and its data offset sits at byte 40+12 = 52.
 #          Without this, every IPv6 visitor's handshake was silently dropped
 #          (found 2026-12-21: chat.charweb.net has an AAAA record).
-FILTER='tcp dst port 443 and ((ip and tcp[((tcp[12:1] & 0xf0) >> 2)] = 0x16) or (ip6 and ip6[6] = 6 and ip6[(40 + ((ip6[52] & 0xf0) >> 2))] = 0x16))'
+FILTER='tcp dst port 443 and (dst host 2.29.15.173 or dst host 2a01:4f9:c013:525c::1) and ((ip and tcp[((tcp[12:1] & 0xf0) >> 2)] = 0x16) or (ip6 and ip6[6] = 6 and ip6[(40 + ((ip6[52] & 0xf0) >> 2))] = 0x16))'
 
 case "${1:-}" in
   start)
