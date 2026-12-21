@@ -9,7 +9,7 @@ Fingerprinting **harness**, **model** and **perception modality** from ordinary
 web interaction traces — then treating the attribution as a security control and
 attacking it.
 
-**Live testbed:** [social.charweb.net](https://social.charweb.net) · **Repo:** [github.com/Sg-fit/Charweb](https://github.com/Sg-fit/Charweb)
+**Live testbed:** [chat.charweb.net](https://chat.charweb.net) · **Repo:** [github.com/Sg-fit/Charweb](https://github.com/Sg-fit/Charweb)
 *Testbed runs on a local server and is intermittently unavailable; the repo may lag the local state.*
 
 *Revised November 2026. Source of truth for every number in this page is `RESULTS.md` in the repo.*

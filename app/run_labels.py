@@ -10,7 +10,7 @@ Set the env vars before launching a harness, e.g.:
 
     CHARWEB_HARNESS=llm_driven CHARWEB_MODEL=gemini-1.5-pro \
     CHARWEB_INSTRUCTION=free_explore CHARWEB_RUN_ID=run_2026_08_23_a \
-    python app/gemini.py --url https://social.charweb.net
+    python app/gemini.py --url https://chat.charweb.net
 
 Anything left unset is simply omitted; adversarial_condition then falls back
 to its 'clean' default on the server.
@@ -81,7 +81,7 @@ def apply_run_context(context, url=None):
     argument through.
     """
     context.set_extra_http_headers(build_run_headers())
-    target = url or os.environ.get("CHARWEB_URL", "https://social.charweb.net")
+    target = url or os.environ.get("CHARWEB_URL", "https://chat.charweb.net")
     cookies = build_run_cookies(target)
     if cookies:
         try:

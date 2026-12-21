@@ -9,7 +9,7 @@
 server {
     listen 80;
     listen [::]:80;
-    server_name social.charweb.net;
+    server_name chat.charweb.net;
     return 301 https://$host$request_uri;
 }
 
@@ -18,11 +18,11 @@ server {
     # the standalone `http2 on;` directive needs nginx >= 1.25.1).
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
-    server_name social.charweb.net;
+    server_name chat.charweb.net;
 
     # certbot --nginx fills these in
-    ssl_certificate     /etc/letsencrypt/live/social.charweb.net/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/social.charweb.net/privkey.pem;
+    ssl_certificate     /etc/letsencrypt/live/chat.charweb.net/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/chat.charweb.net/privkey.pem;
 
     client_max_body_size 8m;
     access_log /var/log/nginx/charweb.access.log;

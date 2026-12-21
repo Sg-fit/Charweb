@@ -19,7 +19,7 @@ Run on the server, where playwright and the site are both reachable:
 
     cd /srv/charweb; set -a; . /etc/charweb.env; set +a
     ./venv/bin/python research/check_affordances.py
-    ./venv/bin/python research/check_affordances.py --url https://social.charweb.net
+    ./venv/bin/python research/check_affordances.py --url https://chat.charweb.net
 """
 import argparse
 import importlib.util
@@ -87,7 +87,7 @@ def report(page, la, label):
 
 def main():
     ap = argparse.ArgumentParser(description="Affordance visibility check")
-    ap.add_argument("--url", default="https://social.charweb.net")
+    ap.add_argument("--url", default="https://chat.charweb.net")
     ap.add_argument("--headed", action="store_true")
     args = ap.parse_args()
 

@@ -23,7 +23,7 @@ browser turn-by-turn), which this is not.
 Usage:
     pip install playwright
     playwright install chromium
-    python advanced_agent.py --base-url https://social.charweb.net --username ai_L5_run1
+    python advanced_agent.py --base-url https://chat.charweb.net --username ai_L5_run1
 
 NOTE ON THE --username ABOVE: it must start with "ai_L5" (or another
 playwright_tier-style prefix), never a model name like "chatgpt_run1" or
@@ -438,7 +438,7 @@ async def run(base_url, username, headless):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--base-url", default="https://social.charweb.net")
+    parser.add_argument("--base-url", default="https://chat.charweb.net")
     parser.add_argument("--username", default="ai_L5_run1",
                          help="base username; a random suffix is appended at signup. "
                               "MUST start with 'ai_L5' (see module docstring) -- "

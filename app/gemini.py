@@ -35,7 +35,7 @@ async def main():
     parser.add_argument(
         "--url",
         type=str,
-        default="https://social.charweb.net",
+        default="https://chat.charweb.net",
         help="Target website URL",
     )
     parser.add_argument(

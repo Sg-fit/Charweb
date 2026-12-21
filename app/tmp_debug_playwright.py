@@ -1,7 +1,7 @@
 from playwright.sync_api import sync_playwright
 import random, string, sys
 
-base = 'https://social.charweb.net'
+base = 'https://chat.charweb.net'
 username = 'debug_' + ''.join(random.choice(string.ascii_lowercase) for _ in range(6))
 email = f'{username}@example.com'
 password = 'TestPassword123!'

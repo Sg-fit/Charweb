@@ -159,7 +159,7 @@ def for_llm_agent(name):
     return CONDITIONS.get(name, CONDITIONS["free_explore"])
 
 
-def for_fenris(name, site="https://social.charweb.net"):
+def for_fenris(name, site="https://chat.charweb.net"):
     """Same condition, phrased for Fenris: prefaced, and told to register first
     so the account step is identical across harnesses."""
     body = CONDITIONS.get(name, CONDITIONS["free_explore"])

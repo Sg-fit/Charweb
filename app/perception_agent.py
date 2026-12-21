@@ -497,7 +497,7 @@ def main():
     p.add_argument("--mode", required=True,
                    choices=["dom", "axtree", "rawhtml", "som", "vision"])
     p.add_argument("--username", required=True)
-    p.add_argument("--url", default="https://social.charweb.net")
+    p.add_argument("--url", default="https://chat.charweb.net")
     p.add_argument("--headless", action="store_true",
                    default=not os.environ.get("DISPLAY"))
     p.add_argument("--headed", dest="headless", action="store_false")

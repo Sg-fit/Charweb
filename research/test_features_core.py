@@ -28,7 +28,7 @@ def stream(n, step_ms=100, server_lag_ms=500, kinds=("pageload", "mousemove", "c
         kind = "pageload" if i == 0 else kinds[1 + (i % (len(kinds) - 1))]
         det = '{"velocity": %d}' % (50 + i) if kind == "mousemove" else "{}"
         rows.append(Row(t, t + timedelta(milliseconds=server_lag_ms), kind,
-                        "https://social.charweb.net/explore", None, det, i))
+                        "https://chat.charweb.net/explore", None, det, i))
     return rows
 
 

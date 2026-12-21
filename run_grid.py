@@ -50,7 +50,7 @@ def main():
     ap = argparse.ArgumentParser(description="Charweb collection grid runner")
     ap.add_argument("--per-cell", type=int, default=40,
                     help="LLM sessions per (model x instruction) cell")
-    ap.add_argument("--url", default="https://social.charweb.net")
+    ap.add_argument("--url", default="https://chat.charweb.net")
     ap.add_argument("--provider", default="groq")
     ap.add_argument("--models",
                     default="openai/gpt-oss-120b,qwen/qwen3.6-27b",

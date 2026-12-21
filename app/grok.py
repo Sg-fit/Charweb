@@ -9,7 +9,7 @@ try:
 except ImportError:
     from app.run_labels import build_run_headers
 
-BASE_URL = "https://social.charweb.net"
+BASE_URL = "https://chat.charweb.net"
 PASSWORD = "TestPassword123!"
 TRIALS_PER_LEVEL = 3
 HEADLESS = True
