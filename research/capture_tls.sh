@@ -25,13 +25,20 @@ KEEP="${KEEP:-168}"
 PIDFILE=/run/charweb-tlscap.pid
 
 # Keep only client->server traffic on 443 whose first payload byte is 0x16
-# (TLS handshake). That drops all application data, so the capture contains
-# handshakes and nothing else -- far smaller, and no request or response
-# bodies are ever written to disk, which matters for human-subject data.
+# (TLS handshake), over IPv4 AND IPv6. That drops all application data, so the
+# capture contains handshakes and nothing else -- far smaller, and no request or
+# response bodies are ever written to disk, which matters for human-subject data.
 #
-#   tcp[((tcp[12:1] & 0xf0) >> 2)] = 0x16   -> first payload byte is a
-#                                              handshake record
-FILTER='tcp dst port 443 and (tcp[((tcp[12:1] & 0xf0) >> 2)] = 0x16)'
+#   IPv4:  tcp[((tcp[12:1] & 0xf0) >> 2)] = 0x16
+#          -> first payload byte is a handshake record
+#   IPv6:  ip6[6] = 6  and  ip6[40 + ((ip6[52] & 0xf0) >> 2)] = 0x16
+#          libpcap's tcp[] indexing only works on IPv4, so on IPv6 the payload
+#          is located by hand: TCP header starts at byte 40 (fixed IPv6
+#          header; ip6[6] = 6 means TCP follows directly, no extension
+#          headers), and its data offset sits at byte 40+12 = 52.
+#          Without this, every IPv6 visitor's handshake was silently dropped
+#          (found 2026-12-21: chat.charweb.net has an AAAA record).
+FILTER='tcp dst port 443 and ((ip and tcp[((tcp[12:1] & 0xf0) >> 2)] = 0x16) or (ip6 and ip6[6] = 6 and ip6[(40 + ((ip6[52] & 0xf0) >> 2))] = 0x16))'
 
 case "${1:-}" in
   start)

@@ -200,7 +200,8 @@ active collection window (see the note below about stopping it when the
 window ends), not restart itself on every reboot indefinitely.
 
 The capture filter keeps only client→server packets on 443 whose first
-payload byte is `0x16` — TLS handshake records. Application data is never
+payload byte is `0x16` — TLS handshake records — over both IPv4 and IPv6
+(IPv6 added 2026-12-21; before that, IPv6 handshakes were dropped). Application data is never
 written to disk, which keeps the pcaps small and means no request bodies or
 human-subject content is stored in them.
 
