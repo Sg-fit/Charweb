@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 
 
-BASE_URL = os.environ.get("COPILAT_BASE_URL") or os.environ.get("CHARWEB_BASE_URL") or "https://charweb.net"
+BASE_URL = os.environ.get("COPILAT_BASE_URL") or os.environ.get("CHARWEB_BASE_URL") or "https://social.charweb.net"
 PASSWORD = "TestPassword123!"
 TRIALS_PER_LEVEL = 3
 HEADLESS = True

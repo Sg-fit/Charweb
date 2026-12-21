@@ -15,7 +15,7 @@ import csv
 from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
 
 # ---- CONFIGURE ----
-BASE_URL = "https://charweb.net"
+BASE_URL = "https://social.charweb.net"
 PASSWORD = "SuperSecret123!"
 TRIALS_PER_LEVEL = 3
 MANIFEST_PATH = "ai_missions_manifest.csv"

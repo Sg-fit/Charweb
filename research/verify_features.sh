@@ -4,11 +4,11 @@
 # printing PASS/FAIL per feature so you can see exactly what's broken.
 #
 # Usage:
-#   BASE_URL=https://charweb.net ./verify_features.sh
+#   BASE_URL=https://social.charweb.net ./verify_features.sh
 #   BASE_URL=http://127.0.0.1:8000 ./verify_features.sh    # test locally on the VM instead
 
 set -u
-BASE_URL="${BASE_URL:-https://charweb.net}"
+BASE_URL="${BASE_URL:-https://social.charweb.net}"
 JAR=$(mktemp)
 USERNAME="verify_$(date +%s)"
 EMAIL="${USERNAME}@example.com"

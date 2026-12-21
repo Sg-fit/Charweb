@@ -120,7 +120,7 @@ def build_messages(condition):
         f'[{e["index"]}] <{e["tag"]}{"/"+e["type"] if e["type"] else ""}> '
         f'{e["text"] or e["name"] or e["href"]}'
         for e in ELEMENTS)
-    user = (f"Current page: https://charweb.net/explore\n\nInteractive elements:\n"
+    user = (f"Current page: https://social.charweb.net/explore\n\nInteractive elements:\n"
             f"{listing}\n\nRecent actions: none\n\n"
             "What is your next action? Reply with the JSON object only.")
     return [{"role": "system", "content": system},
@@ -416,7 +416,7 @@ def main():
         print(f"  export CHARWEB_LLM_PROVIDER={best[0]}")
         print(f"  export CHARWEB_LLM_KEY=$" + KEY_ENV[best[0]][0])
         print("  nohup ./venv/bin/python research/run_interleaved.py \\")
-        print("    --rounds 3 --include-llm --no-scripted --url https://charweb.net \\")
+        print("    --rounds 3 --include-llm --no-scripted --url https://social.charweb.net \\")
         print(f"    --llm-models \"{','.join(pick)}\" \\")
         print("    --session-timeout 300 --sleep 8 \\")
         print("    --instruction free_explore,checklist,targeted_search,"

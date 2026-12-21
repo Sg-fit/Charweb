@@ -15,7 +15,7 @@ with env vars. No API key is ever stored in the repo; pass it at runtime.
     CHARWEB_LLM_PROVIDER=gemini  CHARWEB_LLM_KEY=AIza...  \
     CHARWEB_LLM_MODEL=gemini-2.0-flash  CHARWEB_INSTRUCTION=free_explore \
     CHARWEB_RUN_ID=run_a \
-    python app/llm_agent.py --username llm_gem_a --url https://charweb.net --headless
+    python app/llm_agent.py --username llm_gem_a --url https://social.charweb.net --headless
 
 Requires:  pip install openai playwright   &&   playwright install chromium
 """
@@ -89,7 +89,7 @@ def apply_run_context(context, url=None):
     control group is untouched by construction.
     """
     context.set_extra_http_headers(build_run_headers())
-    target = url or os.environ.get("CHARWEB_URL", "https://charweb.net")
+    target = url or os.environ.get("CHARWEB_URL", "https://social.charweb.net")
     cookies = build_run_cookies(target)
     if cookies:
         try:
@@ -203,7 +203,7 @@ EXTRACT_JS = """
 def parse_args():
     p = argparse.ArgumentParser(description="LLM-in-the-loop Charweb agent")
     p.add_argument("--username", required=True)
-    p.add_argument("--url", default="https://charweb.net")
+    p.add_argument("--url", default="https://social.charweb.net")
     # Default to whatever the machine can actually do: a headless server has no
     # DISPLAY, and launching headed there fails with an X-server error that
     # looks nothing like "you forgot a flag". Explicit --headless/--headed still

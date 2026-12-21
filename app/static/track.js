@@ -202,31 +202,6 @@ function saveToLocalStorage(action) {
     }
 })();
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // Track clicks
 document.addEventListener("click", function(event) {
     const action = {
@@ -409,28 +384,6 @@ function sendTrackingData() {
         }).finally(() => { sendInProgress = false; });
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // Best-effort send for when the page is closing/hiding. Use fetch(keepalive),
 // NOT sendBeacon: the collection harness attaches the X-Harness / X-Model

@@ -19,7 +19,7 @@ Ubuntu 24.04 LTS, smallest tier. Hetzner CX22 (~€4/mo), DigitalOcean basic
 
 ## 2. DNS — read this before pointing the record
 
-Set `charweb.net` A record to the VPS IP, **DNS-only (grey cloud)**.
+Set `social.charweb.net` A record to the VPS IP, **DNS-only (grey cloud)**.
 
 If the record is proxied through Cloudflare, or you keep the Cloudflare
 Tunnel, TLS terminates at Cloudflare's edge and the ClientHello reaching this
@@ -114,7 +114,7 @@ sudo ln -sf /etc/nginx/sites-available/charweb /etc/nginx/sites-enabled/
 sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t && sudo systemctl reload nginx
 
-sudo certbot --nginx -d charweb.net -d www.charweb.net
+sudo certbot --nginx -d social.charweb.net
 ```
 
 Two details in those files that are easy to get wrong and expensive to debug:
@@ -129,7 +129,7 @@ Two details in those files that are easy to get wrong and expensive to debug:
 ## 7. Verify
 
 ```bash
-BASE_URL=https://charweb.net ./research/verify_features.sh
+BASE_URL=https://social.charweb.net ./research/verify_features.sh
 ```
 
 All 19 checks must pass. That is the deployment gate — don't proceed until

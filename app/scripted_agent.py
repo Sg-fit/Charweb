@@ -20,9 +20,9 @@ Because task coverage is identical, leave-one-harness-out separates these on
 Labels are forced from the profile: CHARWEB_HARNESS=scripted_<profile>,
 CHARWEB_MODEL=none_scripted. No LLM, so no API/rate limits.
 
-    python app/scripted_agent.py --profile plain     --n 15 --url https://charweb.net
-    python app/scripted_agent.py --profile noisy     --n 15 --url https://charweb.net
-    python app/scripted_agent.py --profile humanlike --n 15 --url https://charweb.net
+    python app/scripted_agent.py --profile plain     --n 15 --url https://social.charweb.net
+    python app/scripted_agent.py --profile noisy     --n 15 --url https://social.charweb.net
+    python app/scripted_agent.py --profile humanlike --n 15 --url https://social.charweb.net
 """
 import argparse
 import math
@@ -273,7 +273,7 @@ def main():
     ap = argparse.ArgumentParser(description="Matched-task scripted harness")
     ap.add_argument("--profile", required=True, choices=list(PROFILES))
     ap.add_argument("--n", type=int, default=15, help="sessions to run")
-    ap.add_argument("--url", default="https://charweb.net")
+    ap.add_argument("--url", default="https://social.charweb.net")
     ap.add_argument("--headless", action="store_true", default=True)
     ap.add_argument("--headed", dest="headless", action="store_false")
     args = ap.parse_args()
