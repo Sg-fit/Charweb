@@ -1,4 +1,5 @@
 #!/bin/bash
+cd "$(dirname "$0")/.."   # run from the repo root wherever this is called from
 # Client-trust vs server-trust attribution (Phase 2, E3 baseline).
 #
 # Same sessions, same certification, same features -- the ONLY difference is

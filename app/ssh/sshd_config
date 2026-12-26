@@ -1,2 +1,2 @@
 PermitRootLogin no
-PasswordAuthrntication no 
+PasswordAuthentication no 

@@ -1,4 +1,5 @@
 #!/bin/bash
+cd "$(dirname "$0")/.."   # run from the repo root wherever this is called from
 set -a; . /etc/charweb.env; set +a
 A=./venv/bin/python
 T=research/axis_test.py

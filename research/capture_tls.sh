@@ -16,6 +16,8 @@
 #   OUTDIR    where pcaps are written   (default: /var/lib/charweb/captures)
 #   ROTATE    seconds per file          (default: 3600)
 #   KEEP      number of files to retain (default: 168 == 7 days at 1h)
+#   DST_V4    this server's public IPv4 (default: global address on IFACE)
+#   DST_V6    this server's public IPv6 (default: global address on IFACE)
 set -euo pipefail
 
 IFACE="${IFACE:-$(ip route show default 2>/dev/null | awk '/default/{print $5; exit}')}"
@@ -23,6 +25,15 @@ OUTDIR="${OUTDIR:-/var/lib/charweb/captures}"
 ROTATE="${ROTATE:-3600}"
 KEEP="${KEEP:-168}"
 PIDFILE=/run/charweb-tlscap.pid
+
+# The server's own public addresses, so only handshakes addressed to it are kept.
+# Detected from the interface rather than written here, so the origin address is
+# never published in the repo.
+DST_V4="${DST_V4:-$(ip -4 -o addr show dev "$IFACE" scope global 2>/dev/null | awk '{split($4,a,"/"); print a[1]; exit}')}"
+DST_V6="${DST_V6:-$(ip -6 -o addr show dev "$IFACE" scope global 2>/dev/null | awk '{split($4,a,"/"); print a[1]; exit}')}"
+HOSTS=""
+[ -n "$DST_V4" ] && HOSTS="dst host $DST_V4"
+[ -n "$DST_V6" ] && HOSTS="${HOSTS:+$HOSTS or }dst host $DST_V6"
 
 # Keep only client->server traffic on 443 whose first payload byte is 0x16
 # (TLS handshake), over IPv4 AND IPv6. That drops all application data, so the
@@ -38,7 +49,7 @@ PIDFILE=/run/charweb-tlscap.pid
 #          headers), and its data offset sits at byte 40+12 = 52.
 #          Without this, every IPv6 visitor's handshake was silently dropped
 #          (found 2026-12-21: chat.charweb.net has an AAAA record).
-FILTER='tcp dst port 443 and (dst host 2.29.15.173 or dst host 2a01:4f9:c013:525c::1) and ((ip and tcp[((tcp[12:1] & 0xf0) >> 2)] = 0x16) or (ip6 and ip6[6] = 6 and ip6[(40 + ((ip6[52] & 0xf0) >> 2))] = 0x16))'
+FILTER="tcp dst port 443 and (${HOSTS:-dst port 443}) and "'((ip and tcp[((tcp[12:1] & 0xf0) >> 2)] = 0x16) or (ip6 and ip6[6] = 6 and ip6[(40 + ((ip6[52] & 0xf0) >> 2))] = 0x16))'
 
 case "${1:-}" in
   start)

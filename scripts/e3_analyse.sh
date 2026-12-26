@@ -1,4 +1,5 @@
 #!/bin/bash
+cd "$(dirname "$0")/.."   # run from the repo root wherever this is called from
 # E3 result: does attribution survive a hostile client?
 #
 # Same sessions under both clocks, split by adversarial condition. The three

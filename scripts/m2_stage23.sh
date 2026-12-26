@@ -1,4 +1,5 @@
 #!/bin/bash
+cd "$(dirname "$0")/.."   # run from the repo root wherever this is called from
 set -a; . /etc/charweb.env; set +a
 export CHARWEB_LLM_PROVIDER=nvidia CHARWEB_LLM_KEY="$NVIDIA_KEY"
 export CHARWEB_MAX_TOKENS=2500 CHARWEB_MAX_ELEMENTS=120 CHARWEB_MAX_STEPS=30

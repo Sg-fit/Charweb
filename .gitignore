@@ -75,3 +75,7 @@ figures/
 # M4 planning/draft docs: contain personal/identifying detail (school, location). Local only.
 M4_*.md
 PROJECT_STATUS.md
+
+# local-only notes and logs
+CLAUDE.md
+logs/

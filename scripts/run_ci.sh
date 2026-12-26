@@ -1,4 +1,5 @@
 #!/bin/bash
+cd "$(dirname "$0")/.."   # run from the repo root wherever this is called from
 A=./venv/bin/python
 T=research/bootstrap_ci.py
 echo "########## harness (4 classes)"

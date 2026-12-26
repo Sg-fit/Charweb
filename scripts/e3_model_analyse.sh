@@ -1,4 +1,5 @@
 #!/bin/bash
+cd "$(dirname "$0")/.."   # run from the repo root wherever this is called from
 # E3 on the MODEL axis -- the informative test.
 #
 # The scripted harness axis was already 1.000 clean, so an attack there has no
@@ -21,7 +22,7 @@ from sklearn.model_selection import StratifiedKFold, cross_val_predict
 DROP={"struct_n_events","struct_duration_s","timing_rate"}
 PRE=("timing_","action_","struct_","geom_"); B=200
 
-# Same 5% uniform-rate certification as m2_model_final.sh. A session degraded by
+# Same 5% uniform-rate certification as scripts/m2_model_final.sh. A session degraded by
 # rate limiting or stalls is not evidence about the attack.
 H="collection_health_fixed.csv"
 health={}
