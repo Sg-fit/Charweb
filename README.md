@@ -64,6 +64,17 @@ The attribution corpus contains only software agents running against a testbed t
 author owns. An earlier human-vs-AI version of the project is kept in the git
 history only; its human data is not in this repo.
 
+## Citation
+
+```
+@misc{niu2027charweb,
+  title  = {Stack Attribution for Autonomous Web Agents},
+  author = {Niu, Zimu},
+  year   = {2027},
+  note   = {https://github.com/Sg-fit/Charweb}
+}
+```
+
 ## License
 
 Code: MIT (see [`LICENSE`](LICENSE)).
